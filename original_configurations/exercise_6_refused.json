@@ -1,0 +1,24 @@
+{
+  "netlist": [
+    "# Exercise 6. A resistor straight across the source, in the last line. Why is this circuit refused?",
+    "# Test case of the EMT program RE-INTEGRATE: Marthi et al., IEEE PESGM 2025, Fig. 4,",
+    "# https://doi.org/10.1109/PESGM52009.2025.11225390",
+    "R 2 3 0.05",
+    "C 5 4 10e-3",
+    "R 0 5 1.5",
+    "L 2 1 0.45e-2",
+    "C 0 1 1.5e-3",
+    "C 0 1 1.5e-3",
+    "L 4 3 9.6e-3",
+    "L 4 3 3.6e-3",
+    "C 0 1 9.0e-3",
+    "L 4 3 0.1",
+    "V 0 6 5.0",
+    "R 6 3 0.001",
+    "R 0 6 10"
+  ],
+  "time_step": "1m",
+  "steps": 20,
+  "shots": 20000,
+  "scale": "own"
+}

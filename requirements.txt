@@ -1,0 +1,9 @@
+# needed by all
+numpy==2.3.0
+qiskit==2.5.0
+qiskit-aer==0.17.2
+# the notebook and the page in the browser
+matplotlib==3.11.1
+pylatexenc==2.10
+gradio==6.8.0
+jupyterlab==4.5.5

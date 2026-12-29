@@ -1,0 +1,13 @@
+{
+  "netlist": [
+    "# Exercise 2. The heat comes in waves. At which step is the current close to zero?",
+    "# A charged capacitor swings through a coil, a resistor damps the oscillation: three qubits",
+    "C 1 0 1u 1000",
+    "L 1 2 100u",
+    "R 2 0 4"
+  ],
+  "time_step": "2u",
+  "steps": 20,
+  "shots": 20000,
+  "scale": "own"
+}

@@ -1,0 +1,11 @@
+{
+  "netlist": [
+    "# A charged capacitor and a resistor: the smallest case, two qubits",
+    "C 1 0 1u 100",
+    "R 1 0 50"
+  ],
+  "time_step": "20u",
+  "steps": 10,
+  "shots": 20000,
+  "scale": "own"
+}
