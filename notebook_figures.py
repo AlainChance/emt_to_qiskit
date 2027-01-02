@@ -116,3 +116,19 @@ def draw_heat(heat, exact, shots, scale="own", show=True):
     axes[0, 0].set_ylabel("heat in the step, % of the energy")
     fig.legend(*axes[0, 0].get_legend_handles_labels(), loc="outside upper right", ncols=2, frameon=False, fontsize=8)
     return done(fig, show)
+
+
+def draw_linked(r, show=True):
+    """a surge from linked blocks: voltages of the capacitors and heat so far, at the links. Lines: exact, step by step; symbols: linked blocks with one standard error; crosses: the same in one long circuit"""
+    t, fine = r["T"] * r["h"] * np.arange(r["times"] + 1), r["h"] * np.arange(r["T"] * r["times"] + 1);  fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.3), layout="constrained")
+    colors, marks = (BLUE, ORANGE, "#1c8a5f", "#7a4fc0", GREY), "os^Dv"
+    zero = lambda x: 100 * np.vstack([np.zeros(x.shape[1]), x])
+    heat, error, exact = zero(r["heat"]), zero(r["heat_error"]), zero(r["every_step"]["heat"])
+    panels = ([(n, r["volts"][n], r["volts_error"][n], r["every_step"]["volts"][n]) for n in r["volts"]], [(n, heat[:, k], error[:, k], exact[:, k]) for k, n in enumerate(r["resistors"])])
+    for ax, rows, title in zip(axes, panels, ("voltage of the capacitors, V", "heat so far, % of the energy")):
+        for k, (name, value, sd, line) in enumerate(rows):
+            c = colors[k % 5];  ax.plot(fine, line, color=c, lw=1.2, alpha=.6);  ax.errorbar(t, value, sd, fmt=marks[k % 5], color=c, ms=5, lw=1.2, label=name)
+            if r["one"] and ax is axes[1]: ax.plot(t[1:], 100 * r["one"]["heat"][:, k], "x", color=c, ms=7, mew=1.6)
+        ax.set_title(title, fontsize=10, loc="left");  ax.set_xlabel("time, s");  ax.legend(frameon=False, fontsize=8);  ax.ticklabel_format(axis="x", style="sci", scilimits=(-2, 3))
+    fig.suptitle("Lines: exact, step by step. Symbols: linked blocks, at the links." + (" Crosses: one long circuit, which gives no voltages" if r["one"] else ""), fontsize=9, x=.01, ha="left")
+    return done(fig, show)

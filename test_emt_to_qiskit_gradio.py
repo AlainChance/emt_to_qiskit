@@ -48,7 +48,7 @@ assert "no configuration" in g.load("missing")[g.status]
 
 # restore the originals: a changed one and a deleted one come back, a configuration under its own name stays
 g.FOLDER = tempfile.mkdtemp()
-total = g.restore_originals();  assert len(total) == len(g.saved()) >= 13 and not g.not_original()
+total = g.restore_originals();  assert len(total) == len(g.saved()) >= 15 and not g.not_original()
 g.save_and_run("fig4", False, FIG4, "2m", 5, 500, "log");  g.save_and_run("mine", False, RC, "auto", 7, 700, "same");  os.remove(os.path.join(g.FOLDER, "rc.json"))
 assert g.not_original() == ["fig4.json", "rc.json"] and "fig4.json, rc.json" in g.ask_restore()[g.question_text]
 out = g.restore("fig4.json")
@@ -58,8 +58,19 @@ g.save_and_run("rc", False, RC, "auto", 7, 700, "same");  out = g.restore("mine.
 assert g.UI["steps"] not in out and "Restored: rc.json." == out[g.status]                    # the page keeps the entries of another configuration
 print("originals restored:", len(total))
 
+# linking: a surge of 100 steps; entries that are refused; the result goes when another circuit is loaded
+out = g.link_blocks(10, 10, 2000, 0, False, "\n".join(g.read_configuration("rlc")["netlist"]), "auto")
+assert out[g.link_plot] is not None and "100 steps" in out[g.link_note] and "6 circuits" in out[g.link_note] and len(out[g.link_table]) == 2, out[g.link_note]
+print("linked:", out[g.link_note])
+for entries in ((0, 10, 2000, 0, False), (10, None, 2000, 0, False), (10, 10, 5, 0, False), (10, 1.5, 2000, 0, False), (10, 10, 10 ** 6, 0, False), (10, 4, 1000, None, False), (10, 4, 1000, 9, False), (10, 4, 10000, .2, False), (20, 10, 1000, 0, True)):
+    out = g.link_blocks(*entries, RC, "auto");  assert out[g.link_plot] is None and out[g.link_note].startswith("This cannot be run. "), out[g.link_note]
+out = g.link_blocks(10, 2, 1000, .2, True, "\n".join(g.read_configuration("rlc")["netlist"]), "auto")
+assert "one circuit of 20 steps" in out[g.link_note] and "Gate error 0.2 %" in out[g.link_note] and all(r[3] for r in out[g.link_table]), out[g.link_note]
+print("compared:", out[g.link_note].replace("\n", " "))
+assert "resistor" in g.link_blocks(10, 10, 2000, 0, False, "C 1 0 1u 5\nL 1 0 1m", "auto")[g.link_note] and g.load("rlc.json")[g.link_note] == g.LINK_FIRST
+
 # the exercises of the notebook: each one loads, runs and agrees with the nodal method; the sixth is refused, as it should be
-assert {n.split("_")[1] for n in EXERCISES} == set("1234567")
+assert {n.split("_")[1] for n in EXERCISES} == set("123456789")
 for name, c in EXERCISES.items():
     g.write_configuration(name, c)
     out, refused = g.load(name), name.startswith("exercise_6")

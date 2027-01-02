@@ -1,0 +1,13 @@
+{
+  "netlist": [
+    "# Exercise 8: open the tab \"Linking short runs\" and press \"Measure the block and link\".",
+    "# How many circuits are needed, and why? Then apply the block 100 times. Do the errors grow?",
+    "C 1 0 1u 1000",
+    "L 1 2 100u",
+    "R 2 0 4"
+  ],
+  "time_step": "2u",
+  "steps": 20,
+  "shots": 20000,
+  "scale": "own"
+}

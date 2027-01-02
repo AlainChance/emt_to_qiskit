@@ -2,7 +2,7 @@
 
 The script asks for a circuit (a list of elements, called a netlist) and for a time step. It shows which part of the
 circuit becomes which part of a quantum circuit, writes a Qiskit program that runs on its own, and can start it.
-The rules are those of Table 1, "From the EMT program to the quantum circuit", in https://doi.org/10.5281/zenodo.25701563.
+The rules are those of Table 1, "From the EMT program to the quantum circuit", in https://doi.org/10.5281/zenodo.25851659.
 
     python emt_to_qiskit.py                                        asks for everything; Enter takes the value in brackets
     python emt_to_qiskit.py --netlist FILE --step 1e-3 --steps 20  asks nothing
@@ -19,7 +19,7 @@ Copyright (c) 2026 Alain Chancé. MIT License, see the file LICENSE."""
 import argparse, itertools, os, re, subprocess, sys
 import numpy as np
 
-VERSION, RELEASED, DOI = "1.0.0", "29 December 2026", "10.5281/zenodo.25684753"
+VERSION, RELEASED, DOI = "1.1.0", "2 January 2027", "10.5281/zenodo.25876854"
 MAX_QUBITS, MAX_STEPS = 10, 500
 UNIT = {"R": "ohm", "L": "H", "C": "F", "V": "V"}
 WORD = {"R": "resistor", "L": "coil", "C": "capacitor", "V": "source"}

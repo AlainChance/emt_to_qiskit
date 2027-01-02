@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import gradio as gr
 from qiskit import QuantumCircuit
 import emt_to_qiskit as emt
+import linking
 import notebook_figures as fig
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -22,6 +23,7 @@ ORIGINALS = os.path.join(HERE, "original_configurations")                       
 SCALES = [("own scale for each resistor", "own"), ("one scale for all", "same"), ("one logarithmic scale", "log")]
 BEFORE = "Heat in every step. Grey: nodal method. **The quantum circuit has not run yet: click \"Save configuration and run\" to add its shots in blue.**"
 AFTER = "Heat in every step. Grey: nodal method. Blue: shots of the quantum circuit, with an error bar of one standard error"
+LINK_FIRST = "Not run yet for this circuit."
 NO_HEAT = "This circuit has no resistor, so there is no heat to show."
 DEFAULT = {"netlist": [], "time_step": "auto", "steps": 20, "shots": 20000, "scale": "own"}
 
@@ -128,7 +130,8 @@ def prepare(c):
 
 def empty(message):
     """the message, and no figures that belong to another circuit"""
-    return {status: message, network: None, mapping: None, step_plot: None, matrix: None, gate_plot: None, code: None, heat_plot: None, heat_note: "", shares: None, result: None}
+    return {status: message, network: None, mapping: None, step_plot: None, matrix: None, gate_plot: None, code: None, heat_plot: None, heat_note: "", shares: None, result: None,
+            link_note: LINK_FIRST, link_plot: None, link_table: None}
 
 
 def guarded(message, f):
@@ -177,6 +180,31 @@ def save_and_run(name, simulate, netlist, time_step, steps, shots, scale):
     return guarded("Nothing was saved or run. ", f)
 
 
+def link_blocks(block, times, shots, gate_error, compare, netlist, time_step):
+    """the tab Linking short runs: one block measured, then applied many times; on request the same surge in one long circuit. Nothing is saved"""
+    def f():
+        for value, name in ((block, "steps of a block"), (times, "applications"), (shots, "shots")):
+            if isinstance(value, bool) or not isinstance(value, (int, float)) or value != int(value): raise emt.Refused("The number of %s has to be a whole number." % name)
+        if shots > 100000: raise emt.Refused("Use at most 100,000 shots for every circuit.")
+        if isinstance(gate_error, bool) or not isinstance(gate_error, (int, float)): raise emt.Refused("The gate error has to be a number.")
+        if (gate_error or compare) and shots > 5000: raise emt.Refused("With a gate error or a comparison use at most 5,000 shots for every circuit; it would take too long.")
+        net = emt.Network(emt.read_netlist(netlist));  h = emt.suggest_step(net) if str(time_step).strip() in ("", "auto") else emt.positive(str(time_step))
+        t = time.time();  r = linking.linked(net, h, int(block), int(times), int(shots), gate_error=gate_error, compare=bool(compare));  one = r["one"]
+        note = "**%d steps, %s, from %d circuit%s of %d steps.** A block takes up to about %d two-qubit gates (CZ) with two-qubit depth %d, if every qubit is connected to every other. Simulated in %.0f s." % (
+            r["T"] * r["times"], emt.nice(r["T"] * r["times"] * h, "s"), r["circuits"], "s" * (r["circuits"] > 1), r["T"], r["gates"], r["depth"], time.time() - t)
+        rows = [("heat in " + n, r["heat"][-1, k], r["heat_error"][-1, k], r["exact_heat"][-1, k]) for k, n in enumerate(r["resistors"])] + [("still stored", r["stored"][-1], r["stored_error"][-1], r["exact_stored"][-1])]
+        if gate_error: note += " Gate error %g %%; shots with exactly one event: %.0f %%." % (gate_error, 100 * r["valid"])
+        table = [[n, "%.2f ± %.2f" % (100 * v, 100 * s), "%.2f" % (100 * x), ""] for n, v, s, x in rows]
+        if one:
+            note += "\n\n**The same surge in one circuit of %d steps:** %d shots, %.0f %% of them with exactly one event, about %d two-qubit gates with depth %d. Energy in the wrong place: %.2f %% in one circuit, %.2f %% with linked blocks." % (
+                r["T"] * r["times"], one["shots"], 100 * one["valid"], one["gates"], one["depth"], 100 * one["distance"], 100 * r["distance"])
+            for row, v, s in zip(table, [*one["heat"][-1], one["stored"]], [*one["heat_error"][-1], one["stored_error"]]): row[3] = "%.2f ± %.2f" % (100 * v, 100 * s)
+        return {link_note: note, link_plot: fig.draw_linked(r, show=False), link_table: table}
+    try: return f()
+    except emt.Refused as e: return {link_note: "This cannot be run. " + str(e), link_plot: None, link_table: None}
+    except Exception as e: return {link_note: "Error: %s: %s" % (type(e).__name__, e), link_plot: None, link_table: None}
+
+
 def ask_restore():
     """the question before anything is written over"""
     names = not_original()
@@ -199,7 +227,7 @@ def draw(data, scale):
 
 # ---------------------------------------------------------------- the page
 
-PAPER, ORCID = "10.5281/zenodo.25701563", "https://orcid.org/0009-0004-3619-2267"
+PAPER, ORCID = "10.5281/zenodo.25851659", "https://orcid.org/0009-0004-3619-2267"
 ICON = """<svg viewBox="0 0 256 256" width="18" height="18" role="img" aria-label="ORCID"><path fill="#A6CE39" d="M256,128c0,70.7-57.3,128-128,128C57.3,256,0,198.7,0,128C0,57.3,57.3,0,128,0C198.7,0,256,57.3,256,128z"/>
 <path fill="#fff" d="M86.3,186.2H70.9V79.1h15.4v48.4V186.2z"/><path fill="#fff" d="M108.9,79.1h41.6c39.6,0,57,28.3,57,53.6c0,27.5-21.5,53.6-56.8,53.6h-41.8V79.1z M124.3,172.4h24.5c34.9,0,42.9-26.5,42.9-39.7c0-21.5-13.7-39.7-43.7-39.7h-23.7V172.4z"/>
 <path fill="#fff" d="M88.7,56.8c0,5.5-4.5,10.1-10.1,10.1c-5.6,0-10.1-4.6-10.1-10.1c0-5.6,4.5-10.1,10.1-10.1C84.2,46.7,88.7,51.3,88.7,56.8z"/></svg>"""
@@ -215,7 +243,7 @@ This software: %s &nbsp;·&nbsp; the paper with the rules: %s</div>""" % (
 
 UI = {}
 with gr.Blocks(title="From an electrical circuit to Qiskit code") as demo:
-    gr.Markdown("## From a small electrical circuit to Qiskit code\nThe rules are those of Table 1 in [Where a surge turns into heat](https://doi.org/10.5281/zenodo.25701563). For teaching, simulator only. "
+    gr.Markdown("## From a small electrical circuit to Qiskit code\nThe rules are those of Table 1 in [Where a surge turns into heat](https://doi.org/10.5281/zenodo.25851659). For teaching, simulator only. "
                 "A laptop solves such circuits much faster with a classical program, and no quantum advantage is claimed.")
     with gr.Row(equal_height=True):
         UI["name"] = gr.Dropdown(label="Configuration (Json file): choose one, or type a new name to save under", choices=saved(), allow_custom_value=True, scale=3)
@@ -258,19 +286,34 @@ with gr.Blocks(title="From an electrical circuit to Qiskit code") as demo:
         with gr.Tab("One step as gates"):
             gr.Markdown("Rotations between two qubits and Z gates")
             gate_plot = gr.Plot(show_label=False)
+        with gr.Tab("Linking short runs"):
+            gr.Markdown("One block of time steps is measured with several inputs, and the laptop applies it again and again: a long surge from short circuits. The voltages come with their signs. "
+                        "The whole state passes through the laptop at every link, so this can bring no quantum advantage.")
+            with gr.Row():
+                block = gr.Number(label="Steps of a block (1 to %d)" % linking.MAX_BLOCK, value=10, precision=0)
+                times = gr.Number(label="Number of applications (1 to %d)" % linking.MAX_TIMES, value=10, precision=0)
+                block_shots = gr.Number(label="Shots of every circuit (100 to 100,000)", value=5000, precision=0)
+            with gr.Row():
+                gate_error = gr.Number(label="Gate error, %% (0 to %g)" % linking.MAX_ERROR, value=0, info="0: no noise. 0.2: about that of good qubits of a present processor")
+                compare = gr.Checkbox(label="Compare with one long circuit", value=False, info="with as many shots as all circuits of the block; at most %d steps in all" % linking.MAX_LONG)
+                link_btn = gr.Button("Measure the block and link", variant="primary")
+            link_note = gr.Markdown(LINK_FIRST)
+            link_plot = gr.Plot(show_label=False)
+            link_table = gr.Dataframe(label="Where the energy is at the end", headers=["part", "linked blocks, %", "exact, %", "one long circuit, %"], interactive=False)
         with gr.Tab("Qiskit program"):
             code = gr.Code(label="This program runs on its own", language="python", interactive=False, max_lines=40)
     gr.HTML(NOTICE)
     result = gr.State()
 
     settings = [UI[k] for k in DEFAULT]
-    shown_all = [status, network, mapping, step_plot, matrix, gate_plot, code, heat_plot, heat_note, shares, result]
+    shown_all = [status, network, mapping, step_plot, matrix, gate_plot, code, heat_plot, heat_note, shares, result, link_note, link_plot, link_table]
     load_btn.click(load, UI["name"], shown_all + settings)
     restore_btn.click(ask_restore, None, [question, question_text, status])
     yes_btn.click(restore, UI["name"], [question, UI["name"]] + shown_all + settings)
     no_btn.click(lambda: gr.update(visible=False), None, question)
     check_btn.click(check, settings, shown_all)
     run_btn.click(save_and_run, [UI["name"], simulate] + settings, shown_all + [UI["name"]])
+    link_btn.click(link_blocks, [block, times, block_shots, gate_error, compare, UI["netlist"], UI["time_step"]], [link_note, link_plot, link_table])
     UI["scale"].input(draw, [result, UI["scale"]], heat_plot)
     demo.load(first_page, None, shown_all + settings + [UI["name"]])
 

@@ -2,15 +2,15 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 type: software
 title: "From a small electrical circuit to Qiskit code"
-abstract: "Turns the netlist of a small electrical circuit into a Qiskit program that follows its electromagnetic transient step by step in the Aer simulator. A script, a notebook and a Gradio interface, for teaching. No quantum advantage is claimed."
+abstract: "Turns the netlist of a small electrical circuit into a Qiskit program that follows its electromagnetic transient step by step in the Aer simulator. Long surges can be linked from one short circuit that is measured once and applied many times. Scripts, a notebook and a Gradio interface, for teaching. No quantum advantage is claimed."
 authors:
   - family-names: "Chancé"
     given-names: "Alain"
     affiliation: "MOLKET SAS"
     orcid: "https://orcid.org/0009-0004-3619-2267"
-version: "1.0.0"
-date-released: "2026-12-29"
-doi: "10.5281/zenodo.25684753"
+version: "1.1.0"
+date-released: "2027-01-02"
+doi: "10.5281/zenodo.25876854"
 license: MIT
 repository-code: "https://github.com/AlainChance/emt_to_qiskit"
 keywords:
@@ -29,6 +29,6 @@ references:
       - family-names: "Chancé"
         given-names: "Alain"
         orcid: "https://orcid.org/0009-0004-3619-2267"
-    year: 2026
-    doi: "10.5281/zenodo.25701563"
+    year: 2027
+    doi: "10.5281/zenodo.25851659"
     notes: "Preprint. Table 1 gives the rules."

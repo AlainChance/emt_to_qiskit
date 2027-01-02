@@ -1,0 +1,21 @@
+{
+  "netlist": [
+    "# Exercise 9: open the tab \"Linking short runs\". 4 applications, 1,000 shots, tick \"Compare with one long circuit\".",
+    "# First with a gate error of 0, then of 0.5 %. Which of the two comes closer to the exact shares, and why?",
+    "# The circuit of Fig. 4 with 0.5 instead of 0.001 ohm at the source",
+    "R 2 3 0.05",
+    "C 5 4 10e-3",
+    "R 0 5 1.5",
+    "L 2 1 0.45e-2",
+    "C 0 1 12e-3",
+    "L 4 3 9.6e-3",
+    "L 4 3 3.6e-3",
+    "L 4 3 0.1",
+    "V 0 6 5.0",
+    "R 6 3 0.5"
+  ],
+  "time_step": "1m",
+  "steps": 40,
+  "shots": 20000,
+  "scale": "own"
+}
